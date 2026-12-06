@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Controle Financeiro Integrado</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-orange: #fb923c;
+      --accent-green: #4ade80;
+      --accent-red: #f87171;
+      --accent-purple: #c084fc;
+      --accent-teal: #2dd4bf;
+    }
+
+    * {
+      box-sizing: border-box;
+      transition: all 0.2s ease-in-out;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-color);
+      margin: 0;
+      padding: 16px;
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 1.6rem;
+      margin: 0 0 8px 0;
+    }
+
+    .sync-status {
+      font-size: 12px;
+      color: var(--accent-green);
+      display: inline-block;
+      padding: 4px 8px;
+      background: rgba(74, 222, 128, 0.1);
+      border-radius: 20px;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      max-width: 1200px;
+      margin: 0 auto 12px;
+    }
+
+    .dashboard-grid.dia18-grid {
+      margin: 0 auto 20px;
+    }
+
+    .dash-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .dash-card.card-dia18 {
+      border-color: rgba(45, 212, 191, 0.35);
+      border-left: 4px solid var(--accent-teal);
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.06) 0%, var(--card-bg) 100%);
+    }
+
+    .dash-card span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .dash-card.card-dia18 span {
+      color: #99f6e4;
+      font-weight: 500;
+    }
+
+    .dash-card strong {
+      font-size: 1.3rem;
+    }
+
+    .chart-section {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      max-width: 1200px;
+      margin: 0 auto 20px;
+    }
+
+    @media (min-width: 850px) {
+      .chart-section {
+        grid-template-columns: 2fr 1fr;
+      }
+    }
+
+    .chart-container {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 16px;
+      border-radius: 16px;
+      position: relative;
+      height: 380px;
+    }
+
+    .resumo-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 20px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .resumo-card h3 {
+      margin: 0 0 4px 0;
+      font-size: 1.1rem;
+      color: var(--text-main);
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 8px;
+    }
+
+    .resumo-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .resumo-cartao {
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 4px solid var(--accent-blue);
+      color: #e0f2fe;
+    }
+
+    .resumo-externa {
+      background: rgba(251, 146, 60, 0.1);
+      border-left: 4px solid var(--accent-orange);
+      color: #ffedd5;
+    }
+
+    .resumo-comissao {
+      background: rgba(74, 222, 128, 0.1);
+      border-left: 4px solid var(--accent-green);
+      color: #dcfce7;
+    }
+
+    .resumo-comissao.baixo {
+      background: rgba(248, 113, 113, 0.1);
+      border-left: 4px solid var(--accent-red);
+      color: #fee2e2;
+    }
+
+    .salario-container {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      max-width: 1200px;
+      margin: 0 auto 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dia18-container {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-left: 4px solid var(--accent-teal);
+      max-width: 1200px;
+      margin: 0 auto 20px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .totais {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+      max-width: 1200px;
+      margin: 0 auto 20px;
+    }
+
+    .coluna {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 16px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .coluna h3 {
+      margin: 0 0 16px 0;
+      font-size: 1.1rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #dividasCartao h3 { color: var(--accent-blue); }
+    #dividasExternas h3 { color: var(--accent-orange); }
+    #comissoes h3 { color: var(--accent-green); }
+    #despesasDia18 h3 { color: var(--accent-teal); }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .linha-inputs-flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .linha-inputs-flex input {
+      flex: 1 1 100%;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    @media (min-width: 480px) {
+      .linha-inputs-flex input.half { flex: 1 1 calc(50% - 4px); }
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      background-color: #2563eb;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    .btn-pagar { background-color: #059669; }
+    .btn-editar { background-color: #d97706; }
+    .btn-deletar { background-color: #dc2626; }
+
+    .ver-detalhes-btn {
+      background-color: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .detalhes {
+      margin-top: 12px;
+      display: none;
+      border-top: 1px solid var(--card-border);
+      padding-top: 12px;
+    }
+
+    .item {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 400px) {
+      .item {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+
+    .item-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .item-detalhes-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .badge-fixa {
+      background: #334155;
+      color: #38bdf8;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    .badge-dia18 {
+      background: #134e4a;
+      color: var(--accent-teal);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    .ultima-parcela {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 16px;
+      border-radius: 16px;
+    }
+
+    .total-verde { color: var(--accent-green) !important; }
+    .total-vermelho { color: var(--accent-red) !important; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Controle Financeiro</h1>
+    <span class="sync-status" id="syncStatus">☁️ Google Sheets: Carregando dados...</span>
+  </div>
+
+  <!-- Dashboard Linha 1 (Exclusivo 5º Dia Útil) -->
+  <div class="dashboard-grid">
+    <div class="dash-card">
+      <span>💰 Salário Total (5º Dia Útil)</span>
+      <strong id="dashSalario">R$ 0.00</strong>
+    </div>
+    <div class="dash-card">
+      <span>💳 Total Cartão</span>
+      <strong id="dashCartao">R$ 0.00</strong>
+    </div>
+    <div class="dash-card">
+      <span>📄 Dívidas Externas</span>
+      <strong id="dashExterna">R$ 0.00</strong>
+    </div>
+    <div class="dash-card">
+      <span>📈 Comissões</span>
+      <strong id="dashComissao">R$ 0.00</strong>
+    </div>
+    <div class="dash-card">
+      <span>🎯 Dívidas a Finalizar</span>
+      <strong id="dashUltimaParcela" style="color: var(--accent-purple);">R$ 0.00</strong>
+    </div>
+    <div class="dash-card">
+      <span>📊 Saldo Líquido (5º Dia Útil)</span>
+      <strong id="dashSaldo">R$ 0.00</strong>
+    </div>
+  </div>
+
+  <!-- Dashboard Linha 2 (Exclusivo Recebimento Dia 18) -->
+  <div class="dashboard-grid dia18-grid">
+    <div class="dash-card card-dia18">
+      <span>📅 Recebimento (Dia 18)</span>
+      <strong id="dashRecebimentoDia18" style="color: var(--accent-teal);">R$ 850.00</strong>
+    </div>
+    <div class="dash-card card-dia18">
+      <span>🧾 Despesas (Dia 18)</span>
+      <strong id="dashDespesasDia18" style="color: var(--accent-orange);">R$ 0.00</strong>
+    </div>
+    <div class="dash-card card-dia18">
+      <span>💵 Saldo Restante (Dia 18)</span>
+      <strong id="dashSaldoDia18" class="total-verde">R$ 850.00</strong>
+    </div>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-container">
+      <canvas id="graficoDashboard"></canvas>
+    </div>
+
+    <div class="resumo-card">
+      <h3>📌 Resumo Mensal</h3>
+      <div class="resumo-item resumo-cartao" id="resumoCartao">
+        Dívidas Cartão está ocupando <strong>0%</strong> do seu total de dívidas, cuidado!
+      </div>
+      <div class="resumo-item resumo-externa" id="resumoExterna">
+        Dívidas Externas está muito elevada em <strong>0%</strong>, maneire os gastos!
+      </div>
+      <div class="resumo-item resumo-comissao" id="resumoComissao">
+        Carregando comissões...
+      </div>
+    </div>
+  </div>
+
+  <!-- Salário 5º Dia Útil -->
+  <div class="salario-container">
+    <label for="salario"><strong>Salário Mensal (5º Dia Útil):</strong></label>
+    <input type="number" id="salario" onchange="gravarSalario()" placeholder="R$ 0,00" step="0.01" style="background:#0f172a; border:1px solid var(--card-border); color:#fff; padding:8px; border-radius:8px;" />
+  </div>
+
+  <!-- Recebimento Dia 18 (Isolado) -->
+  <div class="dia18-container">
+    <label for="recebimentoDia18" style="color: var(--accent-teal);"><strong>📅 Valor Recebido no Dia 18:</strong></label>
+    <input type="number" id="recebimentoDia18" onchange="gravarRecebimentoDia18()" placeholder="R$ 850,00" step="0.01" style="background:#0f172a; border:1px solid var(--card-border); color:#fff; padding:8px; border-radius:8px;" />
+  </div>
+
+  <div class="totais">
+    
+    <!-- Dívidas Cartão -->
+    <div class="coluna" id="dividasCartao">
+      <h3><span>Dívidas Cartão</span> <span>R$ <span id="totalCartao">0.00</span></span></h3>
+      <div class="form-group">
+        <div class="linha-inputs-flex">
+          <input type="text" placeholder="Descrição (ex: Netflix, Fatura...)" id="descricaoCartao" />
+          <input type="number" placeholder="Valor (R$)" id="valorCartao" class="half" step="0.01" />
+          <input type="number" placeholder="Total Parc. (Vazio = Fixa)" id="parcelaTotalCartao" class="half" />
+          <input type="date" id="dataCompraCartao" title="Data da Compra" />
+        </div>
+      </div>
+      <button onclick="adicionarItem('cartao')">Adicionar</button>
+      <button class="ver-detalhes-btn" onclick="toggleDetalhes('cartao')">Ver detalhes ▼</button>
+      <div class="detalhes" id="detalhesCartao"></div>
+    </div>
+
+    <!-- Dívidas Externas -->
+    <div class="coluna" id="dividasExternas">
+      <h3><span>Dívidas Externas</span> <span>R$ <span id="totalExterna">0.00</span></span></h3>
+      <div class="form-group">
+        <div class="linha-inputs-flex">
+          <input type="text" placeholder="Descrição (ex: Luz, Internet...)" id="descricaoExterna" />
+          <input type="number" placeholder="Valor (R$)" id="valorExterna" class="half" step="0.01" />
+          <input type="number" placeholder="Total Parc. (Vazio = Fixa)" id="parcelaTotalExterna" class="half" />
+          <input type="date" id="dataCompraExterna" title="Data da Compra" />
+        </div>
+      </div>
+      <button onclick="adicionarItem('externa')">Adicionar</button>
+      <button class="ver-detalhes-btn" onclick="toggleDetalhes('externa')">Ver detalhes ▼</button>
+      <div class="detalhes" id="detalhesExterna"></div>
+    </div>
+
+    <!-- Despesas Dia 18 (Aluguel, Água, etc. - Isolado) -->
+    <div class="coluna" id="despesasDia18">
+      <h3><span>Contas Dia 18</span> <span>R$ <span id="totalDia18">0.00</span></span></h3>
+      <div class="form-group">
+        <div class="linha-inputs-flex">
+          <input type="text" placeholder="Descrição (ex: Aluguel, Água...)" id="descricaoDia18" />
+          <input type="number" placeholder="Valor (R$)" id="valorDia18" class="half" step="0.01" />
+          <input type="date" id="dataVencimentoDia18" class="half" title="Data de Referência/Vencimento" />
+        </div>
+      </div>
+      <button onclick="adicionarItem('dia18')" style="background-color: #0d9488;">Adicionar</button>
+      <button class="ver-detalhes-btn" onclick="toggleDetalhes('dia18')">Ver detalhes ▼</button>
+      <div class="detalhes" id="detalhesDia18" style="display: block;"></div>
+    </div>
+
+    <!-- Comissões -->
+    <div class="coluna" id="comissoes">
+      <h3><span>Comissões</span> <span>R$ <span id="totalComissao">0.00</span></span></h3>
+      <div class="form-group">
+        <div class="linha-inputs-flex">
+          <input type="text" placeholder="Descrição" id="descricaoComissao" />
+          <input type="number" placeholder="Valor (R$)" id="valorComissao" class="half" step="0.01" />
+          <input type="number" placeholder="% Comiss." id="porcentagemComissao" class="half" />
+          <input type="date" id="dataVendaComissao" title="Data da Venda" />
+        </div>
+      </div>
+      <button onclick="adicionarItem('comissao')">Adicionar</button>
+      <button class="ver-detalhes-btn" onclick="toggleDetalhes('comissao')">Ver detalhes ▼</button>
+      <div class="detalhes" id="detalhesComissao"></div>
+    </div>
+
+  </div>
+
+  <div class="ultima-parcela">
+    <h4 style="margin: 0 0 8px 0; color: var(--accent-purple);">Dívidas na Última Parcela</h4>
+    <div id="listaUltimaParcela"></div>
+    <p style="margin: 8px 0 0 0; font-weight: 600;">Total da Última Parcela: R$ <span id="totalUltimaParcela">0.00</span></p>
+  </div>
+
+  <script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzLVMBCO1HTlPuYYi0JlD1CtoExfGp9OAB0ieaT5CMOZ8BFfkbH85nYYUmJ5kuk5knf/exec"; 
+
+    const fsKey = 'financeiro-arquivo-v3';
+    let dados = JSON.parse(localStorage.getItem(fsKey)) || {
+      cartao: [], externa: [], comissao: [], salario: 0, recebimentoDia18: 850, dia18: []
+    };
+
+    if (dados.recebimentoDia18 === undefined) dados.recebimentoDia18 = 850;
+    if (!Array.isArray(dados.dia18)) dados.dia18 = [];
+
+    let meuGrafico = null;
+
+    const bubbleLabelsPlugin = {
+      id: 'bubbleLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+          const meta = chart.getDatasetMeta(datasetIndex);
+          
+          meta.data.forEach((element, index) => {
+            const pt = dataset.data[index];
+            if (!pt || !element) return;
+
+            const pixelX = element.x;
+            const pixelY = element.y;
+            const radius = element.options.radius || pt.r;
+
+            if (radius <= 0) return;
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+
+            const maxAllowedWidth = radius * 1.7;
+
+            if (pt.temPorcentagem) {
+              const linha1 = `${pt.porcentagem.toFixed(1)}%`;
+              const linha2 = `R$ ${pt.valor.toFixed(2)}`;
+
+              let font1 = Math.max(10, Math.min(radius / 2.2, 16));
+              ctx.font = `700 ${font1}px Inter, sans-serif`;
+              while (ctx.measureText(linha1).width > maxAllowedWidth && font1 > 8) {
+                font1 -= 0.5;
+                ctx.font = `700 ${font1}px Inter, sans-serif`;
+              }
+
+              let font2 = Math.max(8, Math.min(radius / 3.2, 12));
+              ctx.font = `500 ${font2}px Inter, sans-serif`;
+              while (ctx.measureText(linha2).width > maxAllowedWidth && font2 > 7) {
+                font2 -= 0.5;
+                ctx.font = `500 ${font2}px Inter, sans-serif`;
+              }
+
+              if (radius > 24) {
+                ctx.font = `700 ${font1}px Inter, sans-serif`;
+                ctx.fillText(linha1, pixelX, pixelY - font1 / 1.8);
+
+                ctx.font = `500 ${font2}px Inter, sans-serif`;
+                ctx.fillText(linha2, pixelX, pixelY + font2 / 1.1);
+              } else {
+                ctx.font = `700 ${font1}px Inter, sans-serif`;
+                ctx.fillText(linha1, pixelX, pixelY);
+              }
+
+            } else {
+              const textoComissao = `R$ ${pt.valor.toFixed(2)}`;
+              let fontComissao = Math.max(9, Math.min(radius / 2.2, 15));
+              
+              ctx.font = `600 ${fontComissao}px Inter, sans-serif`;
+              while (ctx.measureText(textoComissao).width > maxAllowedWidth && fontComissao > 7) {
+                fontComissao -= 0.5;
+                ctx.font = `600 ${fontComissao}px Inter, sans-serif`;
+              }
+
+              ctx.fillText(textoComissao, pixelX, pixelY);
+            }
+
+            ctx.restore();
+          });
+        });
+      }
+    };
+
+    function salvarDados() {
+      localStorage.setItem(fsKey, JSON.stringify(dados));
+      sincronizarGoogleSheets();
+    }
+
+    function carregarDoGoogleSheets() {
+      if (!GOOGLE_SCRIPT_URL) return;
+
+      const statusEl = document.getElementById('syncStatus');
+      statusEl.textContent = "⏳ Buscando dados do Google Sheets...";
+
+      fetch(GOOGLE_SCRIPT_URL)
+        .then(response => response.json())
+        .then(res => {
+          if (res && res.status === 'success' && res.dados) {
+            dados = res.dados;
+            if (dados.recebimentoDia18 === undefined) dados.recebimentoDia18 = 850;
+            if (!Array.isArray(dados.dia18)) dados.dia18 = [];
+            localStorage.setItem(fsKey, JSON.stringify(dados));
+            renderizar();
+            statusEl.textContent = "☁️ Google Sheets: Sincronizado";
+          } else {
+            statusEl.textContent = "☁️ Google Sheets: Pronto";
+          }
+        })
+        .catch(err => {
+          console.warn("Erro ao carregar do Sheets:", err);
+          statusEl.textContent = "⚠️ Usando dados locais";
+        });
+    }
+
+    function sincronizarGoogleSheets() {
+      if (!GOOGLE_SCRIPT_URL) return;
+      
+      const statusEl = document.getElementById('syncStatus');
+      statusEl.textContent = "⏳ Google Sheets: Salvando...";
+
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sync', dados: dados })
+      })
+      .then(res => res.json())
+      .then(() => {
+        statusEl.textContent = "☁️ Google Sheets: Sincronizado";
+      })
+      .catch(() => {
+        statusEl.textContent = "⚠️ Erro ao Salvar no Sheets";
+      });
+    }
+
+    function gravarSalario() {
+      dados.salario = parseFloat(document.getElementById('salario').value) || 0;
+      salvarDados();
+      renderizar();
+    }
+
+    function gravarRecebimentoDia18() {
+      const val = parseFloat(document.getElementById('recebimentoDia18').value);
+      dados.recebimentoDia18 = isNaN(val) ? 0 : val;
+      salvarDados();
+      renderizar();
+    }
+
+    function adicionarItem(tipo) {
+      const desc = document.getElementById('descricao' + capitalize(tipo)).value;
+      const val = parseFloat(document.getElementById('valor' + capitalize(tipo)).value);
+
+      if (!desc || isNaN(val)) return;
+
+      if (tipo === 'dia18') {
+        const dataRef = document.getElementById('dataVencimentoDia18').value || null;
+        dados.dia18.push({
+          descricao: desc,
+          valor: val,
+          pago: false,
+          dataRef: dataRef
+        });
+
+        salvarDados();
+        renderizar();
+
+        document.getElementById('descricaoDia18').value = '';
+        document.getElementById('valorDia18').value = '';
+        document.getElementById('dataVencimentoDia18').value = '';
+        return;
+      }
+
+      const totalInput = parseInt(document.getElementById('parcelaTotal' + capitalize(tipo))?.value) || 0;
+      const perc = tipo === 'comissao' ? parseFloat(document.getElementById('porcentagemComissao').value) || 0 : 100;
+      
+      const dataCompra = (tipo === 'cartao' || tipo === 'externa') ? document.getElementById('dataCompra' + capitalize(tipo)).value : null;
+      const dataVenda = tipo === 'comissao' ? document.getElementById('dataVendaComissao').value : null;
+
+      const eFixa = (totalInput === 0);
+
+      dados[tipo].push({ 
+        descricao: desc, 
+        valor: val, 
+        atual: eFixa ? 1 : 1, 
+        total: eFixa ? 0 : totalInput, 
+        porcentagem: perc, 
+        ocultarUltima: eFixa,
+        dataCompra: dataCompra,
+        dataVenda: dataVenda
+      });
+
+      salvarDados();
+      renderizar();
+
+      document.getElementById('descricao' + capitalize(tipo)).value = '';
+      document.getElementById('valor' + capitalize(tipo)).value = '';
+      if(document.getElementById('parcelaTotal' + capitalize(tipo))) document.getElementById('parcelaTotal' + capitalize(tipo)).value = '';
+    }
+
+    function deletarItem(tipo, index) {
+      dados[tipo].splice(index, 1);
+      salvarDados();
+      renderizar();
+    }
+
+    function togglePagoDia18(index) {
+      dados.dia18[index].pago = !dados.dia18[index].pago;
+      salvarDados();
+      renderizar();
+    }
+
+    function pagarParcela(tipo, index) {
+      const item = dados[tipo][index];
+      if (item.total === 0) {
+        alert('Conta fixa paga com sucesso para o ciclo atual!');
+      } else if (item.atual < item.total) {
+        item.atual += 1;
+      } else {
+        alert('Esta dívida já está na última parcela ou quitada!');
+      }
+      salvarDados();
+      renderizar();
+    }
+
+    function toggleOcultarUltima(tipo, index) {
+      dados[tipo][index].ocultarUltima = !dados[tipo][index].ocultarUltima;
+      salvarDados();
+      renderizar();
+    }
+
+    function editarItem(tipo, index) {
+      const item = dados[tipo][index];
+      
+      if (tipo === 'comissao') {
+        const nValor = prompt('Novo valor para a comissão:', item.valor);
+        if (nValor !== null && !isNaN(parseFloat(nValor))) item.valor = parseFloat(nValor);
+      } else if (tipo === 'dia18') {
+        const nValor = prompt(`Novo valor para "${item.descricao}" (R$):`, item.valor);
+        if (nValor !== null && !isNaN(parseFloat(nValor))) item.valor = parseFloat(nValor);
+      } else {
+        const opcao = prompt('O que deseja alterar?\n1 - Alterar Preço (Valor)\n2 - Alterar Parcela Atual');
+        
+        if (opcao === '1') {
+          const nValor = prompt('Novo Valor (R$):', item.valor);
+          if (nValor !== null && !isNaN(parseFloat(nValor))) item.valor = parseFloat(nValor);
+        } else if (opcao === '2') {
+          if (item.total === 0) {
+            alert('Contas fixas não possuem parcelas numéricas.');
+            return;
+          }
+          const nParcela = prompt(`Nova Parcela Atual (Total é ${item.total}):`, item.atual);
+          if (nParcela !== null && !isNaN(parseInt(nParcela))) item.atual = parseInt(nParcela);
+        }
+      }
+
+      salvarDados();
+      renderizar();
+    }
+
+    function toggleDetalhes(tipo) {
+      const div = document.getElementById('detalhes' + capitalize(tipo));
+      div.style.display = div.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function formatarData(dStr) {
+      if (!dStr) return '';
+      const [a, m, d] = dStr.split('-');
+      return `${d}/${m}/${a}`;
+    }
+
+    function atualizarGraficoEResumo(salario, totalCartao, totalExterna, totalComissao) {
+      const ctx = document.getElementById('graficoDashboard').getContext('2d');
+      const totalDividas = totalCartao + totalExterna;
+
+      let pctCartao = 0;
+      let pctExterna = 0;
+
+      if (totalDividas > 0) {
+        pctCartao = (totalCartao / totalDividas) * 100;
+        pctExterna = (totalExterna / totalDividas) * 100;
+      }
+
+      document.getElementById('resumoCartao').innerHTML = 
+        `Dívidas Cartão está ocupando <strong>${pctCartao.toFixed(1)}%</strong> do seu total de dívidas, cuidado!`;
+
+      document.getElementById('resumoExterna').innerHTML = 
+        `Dívidas Externas está muito elevada em <strong>${pctExterna.toFixed(1)}%</strong>, maneire os gastos!`;
+
+      const elComissao = document.getElementById('resumoComissao');
+      if (totalComissao > 1) {
+        elComissao.className = 'resumo-item resumo-comissao';
+        elComissao.innerHTML = 
+          `Oba! Este mês você conseguiu <strong>R$ ${totalComissao.toFixed(2)}</strong> de comissões, Parabéns!`;
+      } else {
+        elComissao.className = 'resumo-item resumo-comissao baixo';
+        elComissao.innerHTML = 
+          `Cara, nada de vendas? Vamos, melhora e vai vender!`;
+      }
+
+      const MIN_RADIUS = 30;
+      const MAX_RADIUS = 85;
+
+      const calcularRaioDivida = (pct, valor) => {
+        if (valor <= 0) return MIN_RADIUS;
+        const raio = MIN_RADIUS + (pct / 100) * (MAX_RADIUS - MIN_RADIUS);
+        return Math.min(Math.max(raio, MIN_RADIUS), MAX_RADIUS);
+      };
+
+      const calcularRaioComissao = (valor) => {
+        if (valor <= 0) return MIN_RADIUS;
+        
+        let proporcao = 0;
+        if (salario > 0) {
+          proporcao = Math.min((valor / salario) * 100, 100);
+        } else {
+          proporcao = Math.min(valor / 10, 100);
+        }
+
+        const raio = MIN_RADIUS + (proporcao / 100) * (MAX_RADIUS - MIN_RADIUS);
+        return Math.min(Math.max(raio, MIN_RADIUS), MAX_RADIUS);
+      };
+
+      const dataPoints = [
+        { x: 32, y: 50, r: calcularRaioDivida(pctCartao, totalCartao), valor: totalCartao, porcentagem: pctCartao, rotulo: 'Dívidas Cartão', temPorcentagem: true },
+        { x: 68, y: 50, r: calcularRaioDivida(pctExterna, totalExterna), valor: totalExterna, porcentagem: pctExterna, rotulo: 'Dívidas Externas', temPorcentagem: true },
+        { x: 50, y: 22, r: calcularRaioComissao(totalComissao), valor: totalComissao, porcentagem: 0, rotulo: 'Comissões', temPorcentagem: false }
+      ];
+
+      if (meuGrafico) {
+        meuGrafico.data.datasets[0].data = dataPoints;
+        meuGrafico.update();
+      } else {
+        meuGrafico = new Chart(ctx, {
+          type: 'bubble',
+          data: {
+            datasets: [{
+              label: 'Divisão Financeira',
+              data: dataPoints,
+              backgroundColor: [
+                'rgba(56, 189, 248, 0.55)',
+                'rgba(251, 146, 60, 0.55)',
+                'rgba(74, 222, 128, 0.55)'
+              ],
+              borderColor: [
+                'rgba(56, 189, 248, 0.9)',
+                'rgba(251, 146, 60, 0.9)',
+                'rgba(74, 222, 128, 0.9)'
+              ],
+              borderWidth: 2
+            }]
+          },
+          plugins: [bubbleLabelsPlugin],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              title: {
+                display: true,
+                text: 'Proporção de Dívidas (% entre Cartão/Externa) e Comissões',
+                color: '#f8fafc',
+                font: { family: 'Inter', size: 14, weight: '600' }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    const raw = context.raw;
+                    if (raw.temPorcentagem) {
+                      return ` ${raw.rotulo}: ${raw.porcentagem.toFixed(1)}% (R$ ${raw.valor.toFixed(2)})`;
+                    }
+                    return ` ${raw.rotulo}: R$ ${raw.valor.toFixed(2)}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { min: 0, max: 100, display: false },
+              y: { min: 0, max: 100, display: false }
+            }
+          }
+        });
+      }
+    }
+
+    function renderizar() {
+      document.getElementById('salario').value = dados.salario || 0;
+      document.getElementById('recebimentoDia18').value = dados.recebimentoDia18 ?? 850;
+
+      let totalCartao = 0, totalExterna = 0, totalComissao = 0, totalUltima = 0, totalDia18 = 0;
+      let htmlCartao = '', htmlExterna = '', htmlComissao = '', htmlUltima = '', htmlDia18 = '';
+
+      // Cartão
+      (dados.cartao || []).forEach((item, i) => {
+        totalCartao += item.valor;
+        
+        const eUltima = (item.total > 0 && item.atual === item.total);
+        if (eUltima && !item.ocultarUltima) {
+          htmlUltima += `<div>• [Cartão] ${item.descricao} - R$ ${item.valor.toFixed(2)}</div>`;
+          totalUltima += item.valor;
+        }
+
+        const dt = item.dataCompra ? `<span class="item-detalhes-sub">Data Compra: ${formatarData(item.dataCompra)}</span>` : '';
+        const txtParc = item.total === 0 ? '<span class="badge-fixa">Conta Fixa</span>' : `(${item.atual}/${item.total})`;
+
+        htmlCartao += `
+          <div class='item'>
+            <div class="item-left">
+              <input type="checkbox" title="Ocultar da Última Parcela" ${item.ocultarUltima ? 'checked' : ''} onchange="toggleOcultarUltima('cartao', ${i})">
+              <div>
+                <strong>${item.descricao}</strong> - R$ ${item.valor.toFixed(2)} ${txtParc}
+                ${dt}
+              </div>
+            </div>
+            <div>
+              <button class="btn-pagar" title="Pagar parcela (+1)" onclick="pagarParcela('cartao', ${i})">✓ Pagar</button>
+              <button class="btn-editar" onclick="editarItem('cartao', ${i})">✏️</button>
+              <button class="btn-deletar" onclick="deletarItem('cartao', ${i})">❌</button>
+            </div>
+          </div>`;
+      });
+
+      // Externas
+      (dados.externa || []).forEach((item, i) => {
+        totalExterna += item.valor;
+        
+        const eUltima = (item.total > 0 && item.atual === item.total);
+        if (eUltima && !item.ocultarUltima) {
+          htmlUltima += `<div>• [Externa] ${item.descricao} - R$ ${item.valor.toFixed(2)}</div>`;
+          totalUltima += item.valor;
+        }
+
+        const dt = item.dataCompra ? `<span class="item-detalhes-sub">Data Compra: ${formatarData(item.dataCompra)}</span>` : '';
+        const txtParc = item.total === 0 ? '<span class="badge-fixa">Conta Fixa</span>' : `(${item.atual}/${item.total})`;
+
+        htmlExterna += `
+          <div class='item'>
+            <div class="item-left">
+              <input type="checkbox" title="Ocultar da Última Parcela" ${item.ocultarUltima ? 'checked' : ''} onchange="toggleOcultarUltima('externa', ${i})">
+              <div>
+                <strong>${item.descricao}</strong> - R$ ${item.valor.toFixed(2)} ${txtParc}
+                ${dt}
+              </div>
+            </div>
+            <div>
+              <button class="btn-pagar" title="Pagar parcela (+1)" onclick="pagarParcela('externa', ${i})">✓ Pagar</button>
+              <button class="btn-editar" onclick="editarItem('externa', ${i})">✏️</button>
+              <button class="btn-deletar" onclick="deletarItem('externa', ${i})">❌</button>
+            </div>
+          </div>`;
+      });
+
+      // Despesas Dia 18 (Totalmente isolado do 5º dia útil)
+      (dados.dia18 || []).forEach((item, i) => {
+        totalDia18 += item.valor;
+
+        const dt = item.dataRef ? `<span class="item-detalhes-sub">Data Ref.: ${formatarData(item.dataRef)}</span>` : '';
+        const statusBadge = item.pago 
+          ? '<span class="badge-fixa" style="color: var(--accent-green);">Pago</span>' 
+          : '<span class="badge-dia18">Dia 18</span>';
+
+        htmlDia18 += `
+          <div class='item' style="${item.pago ? 'opacity: 0.65;' : ''}">
+            <div class="item-left">
+              <input type="checkbox" title="Marcar como pago" ${item.pago ? 'checked' : ''} onchange="togglePagoDia18(${i})">
+              <div>
+                <strong style="${item.pago ? 'text-decoration: line-through;' : ''}">${item.descricao}</strong> - R$ ${item.valor.toFixed(2)} ${statusBadge}
+                ${dt}
+              </div>
+            </div>
+            <div>
+              <button class="btn-editar" title="Editar valor (ex: Água)" onclick="editarItem('dia18', ${i})">✏️</button>
+              <button class="btn-deletar" onclick="deletarItem('dia18', ${i})">❌</button>
+            </div>
+          </div>`;
+      });
+
+      // Comissões
+      (dados.comissao || []).forEach((item, i) => {
+        let valCom = item.valor * (item.porcentagem / 100);
+        totalComissao += valCom;
+        
+        const dt = item.dataVenda ? `<span class="item-detalhes-sub">Data Venda: ${formatarData(item.dataVenda)}</span>` : '';
+        htmlComissao += `
+          <div class='item'>
+            <div>
+              <strong>${item.descricao}</strong> - R$ ${item.valor.toFixed(2)}
+              <br><small>(${item.porcentagem}% = R$ ${valCom.toFixed(2)})</small>
+              ${dt}
+            </div>
+            <div>
+              <button class="btn-editar" onclick="editarItem('comissao', ${i})">✏️</button>
+              <button class="btn-deletar" onclick="deletarItem('comissao', ${i})">❌</button>
+            </div>
+          </div>`;
+      });
+
+      // Cálculos do 5º Dia Útil (não afetados pelo Dia 18)
+      const totalDividas = totalCartao + totalExterna;
+      const saldoLiquido = (dados.salario || 0) - totalDividas;
+
+      // Cálculos Isolados do Dia 18
+      const valorRecebidoDia18 = parseFloat(dados.recebimentoDia18) || 0;
+      const saldoDia18 = valorRecebidoDia18 - totalDia18;
+
+      // Atualiza Colunas
+      document.getElementById('totalCartao').textContent = totalCartao.toFixed(2);
+      document.getElementById('totalExterna').textContent = totalExterna.toFixed(2);
+      document.getElementById('totalDia18').textContent = totalDia18.toFixed(2);
+      document.getElementById('totalComissao').textContent = totalComissao.toFixed(2);
+      
+      document.getElementById('detalhesCartao').innerHTML = htmlCartao;
+      document.getElementById('detalhesExterna').innerHTML = htmlExterna;
+      document.getElementById('detalhesDia18').innerHTML = htmlDia18 || '<small style="color:var(--text-muted)">Nenhuma conta lançada para o dia 18.</small>';
+      document.getElementById('detalhesComissao').innerHTML = htmlComissao;
+      document.getElementById('listaUltimaParcela').innerHTML = htmlUltima || '<small style="color:var(--text-muted)">Nenhuma dívida prestes a finalizar.</small>';
+      document.getElementById('totalUltimaParcela').textContent = totalUltima.toFixed(2);
+
+      // Atualiza Cards do Topo — Dia 18
+      document.getElementById('dashRecebimentoDia18').textContent = `R$ ${valorRecebidoDia18.toFixed(2)}`;
+      document.getElementById('dashDespesasDia18').textContent = `R$ ${totalDia18.toFixed(2)}`;
+      const elDashSaldoDia18 = document.getElementById('dashSaldoDia18');
+      elDashSaldoDia18.textContent = `R$ ${saldoDia18.toFixed(2)}`;
+      elDashSaldoDia18.className = saldoDia18 >= 0 ? 'total-verde' : 'total-vermelho';
+
+      // Atualiza Dashboard — 5º Dia Útil
+      document.getElementById('dashSalario').textContent = `R$ ${(dados.salario || 0).toFixed(2)}`;
+      document.getElementById('dashCartao').textContent = `R$ ${totalCartao.toFixed(2)}`;
+      document.getElementById('dashExterna').textContent = `R$ ${totalExterna.toFixed(2)}`;
+      document.getElementById('dashComissao').textContent = `R$ ${totalComissao.toFixed(2)}`;
+      document.getElementById('dashUltimaParcela').textContent = `R$ ${totalUltima.toFixed(2)}`;
+      
+      const dashSaldo = document.getElementById('dashSaldo');
+      dashSaldo.textContent = `R$ ${saldoLiquido.toFixed(2)}`;
+      dashSaldo.className = saldoLiquido >= 0 ? 'total-verde' : 'total-vermelho';
+
+      // Atualiza Gráfico de Bolhas e Resumo Lateral (apenas 5º Dia Útil)
+      atualizarGraficoEResumo(dados.salario || 0, totalCartao, totalExterna, totalComissao);
+    }
+
+    renderizar();
+    carregarDoGoogleSheets();
+  </script>
+</body>
+</html>
