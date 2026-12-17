@@ -33,6 +33,71 @@
                 }
             }
         }
+        async function loadUpdaterRelease() {
+            const badge = document.getElementById('release-current-badge');
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL}/updater_release.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.version) {
+                    if (badge) badge.textContent = `Publicado: v${data.version}`;
+                    const vEl = document.getElementById('release-version');
+                    const uEl = document.getElementById('release-url');
+                    const nEl = document.getElementById('release-notes');
+                    if (vEl && !vEl.value) vEl.value = data.version || '';
+                    if (uEl && !uEl.value) uEl.value = data.url || '';
+                    if (nEl && !nEl.value) nEl.value = data.notes || '';
+                } else {
+                    if (badge) badge.textContent = 'Nenhuma versão publicada ainda';
+                }
+            } catch (e) {
+                if (badge) badge.textContent = 'Erro ao consultar versão';
+            }
+        }
+
+        async function publishUpdaterRelease() {
+            const version = (document.getElementById('release-version').value || '').trim().replace(/^v/i, '');
+            let url = (document.getElementById('release-url').value || '').trim();
+            const notes = (document.getElementById('release-notes').value || '').trim();
+
+            if (!version || !/^\d+(\.\d+){1,3}$/.test(version)) {
+                showToast('Informe uma versão válida (ex: 2.2.0)', 'warning');
+                return;
+            }
+            if (!url || !url.startsWith('http')) {
+                showToast('Cole o link completo do Dropbox para o novo JokerUpdater.exe', 'warning');
+                return;
+            }
+            if (url.includes('dropbox.com')) {
+                if (url.includes('dl=0')) url = url.replace('dl=0', 'dl=1');
+                else if (!url.includes('dl=1')) url += (url.includes('?') ? '&dl=1' : '?dl=1');
+            }
+
+            try {
+                const payload = {
+                    version: version,
+                    url: url,
+                    notes: notes || 'Nova atualização disponível',
+                    updatedAt: new Date().toISOString()
+                };
+                const res = await fetch(`${FIREBASE_DB_URL}/updater_release.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                document.getElementById('release-url').value = url;
+                const badge = document.getElementById('release-current-badge');
+                if (badge) badge.textContent = `Publicado: v${version}`;
+                showToast(`Versão v${version} publicada! Todos os updaters atualizarão ao abrir.`, 'success');
+            } catch (err) {
+                showToast('Erro ao publicar no Firebase: ' + err.message, 'error');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(loadUpdaterRelease, 500);
+        });
     </script>
     <style>
         body {
@@ -265,6 +330,37 @@
                             </span>
                             <span class="text-[11px] font-mono text-gray-400">14ms</span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- AUTO-UPDATE DO JOKERUPDATER (.EXE) -->
+                <div class="bg-[#111827] border border-purple-500/30 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-semibold text-white">Auto-Update do JokerUpdater (.exe)</h2>
+                                <p class="text-xs text-gray-400">Publique o link do Dropbox de uma nova versão — todos os clientes atualizam sozinhos ao abrir.</p>
+                            </div>
+                        </div>
+                        <span id="release-current-badge" class="text-xs font-mono bg-purple-500/15 text-purple-300 border border-purple-500/30 px-2.5 py-1 rounded-lg self-start sm:self-center">
+                            Carregando versão...
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                        <input type="text" id="release-version" placeholder="Versão (ex: 2.2.0)"
+                            class="md:col-span-2 bg-[#0b0f19] border border-gray-700 focus:border-purple-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-500 outline-none">
+                        <input type="text" id="release-url" placeholder="Link compartilhado do Dropbox do novo JokerUpdater.exe"
+                            class="md:col-span-5 bg-[#0b0f19] border border-gray-700 focus:border-purple-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-500 outline-none">
+                        <input type="text" id="release-notes" placeholder="Notas (ex: Correção Auto-Enchant + Melhorias)"
+                            class="md:col-span-3 bg-[#0b0f19] border border-gray-700 focus:border-purple-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-gray-500 outline-none">
+                        <button type="button" onclick="publishUpdaterRelease()"
+                            class="md:col-span-2 bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Publicar</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1422,6 +1518,71 @@ app.listen(3000, () => console.log('API rodando na porta 3000'));</pre>
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
             checkAuth();
+        });
+        async function loadUpdaterRelease() {
+            const badge = document.getElementById('release-current-badge');
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL}/updater_release.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.version) {
+                    if (badge) badge.textContent = `Publicado: v${data.version}`;
+                    const vEl = document.getElementById('release-version');
+                    const uEl = document.getElementById('release-url');
+                    const nEl = document.getElementById('release-notes');
+                    if (vEl && !vEl.value) vEl.value = data.version || '';
+                    if (uEl && !uEl.value) uEl.value = data.url || '';
+                    if (nEl && !nEl.value) nEl.value = data.notes || '';
+                } else {
+                    if (badge) badge.textContent = 'Nenhuma versão publicada ainda';
+                }
+            } catch (e) {
+                if (badge) badge.textContent = 'Erro ao consultar versão';
+            }
+        }
+
+        async function publishUpdaterRelease() {
+            const version = (document.getElementById('release-version').value || '').trim().replace(/^v/i, '');
+            let url = (document.getElementById('release-url').value || '').trim();
+            const notes = (document.getElementById('release-notes').value || '').trim();
+
+            if (!version || !/^\d+(\.\d+){1,3}$/.test(version)) {
+                showToast('Informe uma versão válida (ex: 2.2.0)', 'warning');
+                return;
+            }
+            if (!url || !url.startsWith('http')) {
+                showToast('Cole o link completo do Dropbox para o novo JokerUpdater.exe', 'warning');
+                return;
+            }
+            if (url.includes('dropbox.com')) {
+                if (url.includes('dl=0')) url = url.replace('dl=0', 'dl=1');
+                else if (!url.includes('dl=1')) url += (url.includes('?') ? '&dl=1' : '?dl=1');
+            }
+
+            try {
+                const payload = {
+                    version: version,
+                    url: url,
+                    notes: notes || 'Nova atualização disponível',
+                    updatedAt: new Date().toISOString()
+                };
+                const res = await fetch(`${FIREBASE_DB_URL}/updater_release.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                document.getElementById('release-url').value = url;
+                const badge = document.getElementById('release-current-badge');
+                if (badge) badge.textContent = `Publicado: v${version}`;
+                showToast(`Versão v${version} publicada! Todos os updaters atualizarão ao abrir.`, 'success');
+            } catch (err) {
+                showToast('Erro ao publicar no Firebase: ' + err.message, 'error');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(loadUpdaterRelease, 500);
         });
     </script>
 </body>
